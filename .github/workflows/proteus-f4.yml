@@ -1,0 +1,43 @@
+name: Proteus F4 - firmware and matched INI
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate pairing checker
+        run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - name: ARM GNU Toolchain
+        uses: carlosperate/arm-none-eabi-gcc-action@v1.15.0
+        with:
+          release: '14.2.Rel1'
+      - name: Firmware build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make gcc g++ gcc-multilib g++-multilib mtools dosfstools zip 7zip xxd python3
+          arm-none-eabi-gcc --version
+      - name: Generate configuration and compile Proteus F4
+        run: bash scripts/build-proteus-f4.sh
+      - name: Verify published file hashes
+        working-directory: out
+        run: sha256sum -c SHA256SUMS
+      - name: Set package version
+        id: version
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tunuino-Proteus-F4-${{ steps.version.outputs.version }}
+          path: out/
+          if-no-files-found: error
