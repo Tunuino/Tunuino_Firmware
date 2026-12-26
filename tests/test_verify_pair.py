@@ -18,6 +18,10 @@ class PairTests(unittest.TestCase):
     def test_matching(self):
         self.assertEqual(verify(self.binary, self.ini, self.header), self.sig)
 
+    def test_legacy_ini_encoding(self):
+        ini = self.ini.encode("ascii") + b"; Temperature tolerance \xb1 1 degree\n"
+        self.assertEqual(verify(self.binary, ini.decode("latin-1"), self.header), self.sig)
+
     def test_wrong_ini(self):
         with self.assertRaises(ValueError):
             verify(self.binary, self.ini.replace("123456", "654321"), self.header)

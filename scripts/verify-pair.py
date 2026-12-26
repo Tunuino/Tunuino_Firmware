@@ -35,7 +35,9 @@ def main():
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
     binary, ini = args.bin.read_bytes(), args.ini.read_bytes()
-    signature = verified_signature(binary, ini.decode("utf-8-sig"), args.header.read_text(encoding="utf-8"))
+    # The rusEFI generator emits TS definitions with legacy one-byte characters.
+    # Only ASCII signature syntax is inspected; preserve the original INI bytes exactly.
+    signature = verified_signature(binary, ini.decode("latin-1"), args.header.read_text(encoding="latin-1"))
     for ref in (args.source_commit, args.pipeline_commit):
         if not re.fullmatch(r"[a-f0-9]{40}", ref):
             raise ValueError("Invalid source revision")
