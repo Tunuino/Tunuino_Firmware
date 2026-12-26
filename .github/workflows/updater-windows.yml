@@ -1,0 +1,50 @@
+name: Firmware Updater - Windows Setup
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'updater/**'
+      - '.github/workflows/updater-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Configure
+        run: cmake -S updater -B updater/build -A x64 -DBUILD_TESTING=ON
+      - name: Compile
+        run: cmake --build updater/build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir updater/build -C Release --output-on-failure
+      - name: Deploy Qt runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force updater/dist | Out-Null
+          Copy-Item updater/build/Release/TunuinoFirmwareUpdater.exe updater/dist/
+          windeployqt --release --no-translations updater/dist/TunuinoFirmwareUpdater.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Generate setup
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (!(Test-Path $candidate)) { choco install innosetup -y --no-progress }
+            $iscc = $candidate
+          }
+          & $iscc updater/installer/Updater.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tunuino-Firmware-Updater-Windows-Setup
+          path: updater/out/Tunuino-Firmware-Updater-Setup-*.exe
+          if-no-files-found: error

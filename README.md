@@ -22,7 +22,7 @@ On each push to `master`, or through the **Actions** tab, the workflow builds th
 | `SHA256SUMS` | Integrity checks |
 | `LICENSE` | GPL-3.0 license |
 
-The workflow fails if the generated header, INI and signature embedded in the binary do not match. The binary and INI must be kept together. No flashing is performed by this repository.
+The workflow fails if the generated header, INI and signature embedded in the binary do not match. The binary and INI must be kept together. Firmware building does not flash the ECU. The separate [Tunuino Firmware Updater](updater/README.md) provides the Windows USB DFU workflow and has its own installer build.
 
 ## Build locally
 
@@ -40,4 +40,4 @@ The result is written to `out/`. The build script initializes the pinned upstrea
 
 The upstream rusEFI source and its submodules are available through the pinned Git revision; source license and attribution remain unchanged. The branding patch is provided in this repository. The build automation is GPL-3.0 licensed. Each artifact identifies its corresponding source commit and this build pipeline commit.
 
-**Development build.** Pairing and build tests are not hardware validation: confirm board revision and flash image type with the upstream documentation, then validate on a safe bench before any engine operation. No automatic installation or ECU flashing is implemented.
+**Development build.** Pairing and build tests are not hardware validation: confirm board revision and flash image type with the upstream documentation, then validate on a safe bench before any engine operation. The separate [Firmware Updater](updater/README.md) implements explicit, user-confirmed DFU flashing; hardware verification is still required.
