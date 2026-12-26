@@ -1,0 +1,151 @@
+--- a/firmware/integration/ts_protocol.txt
++++ b/firmware/integration/ts_protocol.txt
+@@ -163,7 +163,7 @@
+ #define PROTOCOL_VERSION_TAG "rusEfiVersion"
+ #define PROTOCOL_TEST_RESPONSE_TAG "ts_p_alive"
+ #define PROTOCOL_SIGNATURE_PREFIX "rusEFI "
+-#define FRONTEND_TITLE_BAR_NAME "rusEFI"
++#define FRONTEND_TITLE_BAR_NAME "Tunuino"
+ 
+ ! Engine Sniffer Protocol
+ #define PROTOCOL_ES_DOWN "d"
+--- a/firmware/hw_layer/ports/stm32/serial_over_usb/usbcfg.cpp
++++ b/firmware/hw_layer/ports/stm32/serial_over_usb/usbcfg.cpp
+@@ -356,18 +356,14 @@
+  * Vendor string.
+  */
+ static const uint8_t vcom_string1[] = {
+-  USB_DESC_BYTE(22),                    /* bLength.                         */
+-  USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
+-  'r', 0, 'u', 0, 's', 0, 'E', 0, 'F', 0, 'I', 0, ' ', 0, 'L', 0,
+-  'L', 0, 'C', 0
++  USB_DESC_BYTE(7 * 2 + 2), /* bLength */
++  USB_DESC_BYTE(USB_DESCRIPTOR_STRING),
++  'T', 0, 'u', 0, 'n', 0, 'u', 0, 'i', 0, 'n', 0, 'o', 0
+ };
+ 
+ #ifndef USB_DESCRIPTOR_STRING_CONTENT
+-/* "rusEFI Engine Management ECU" */
+-#define USB_DESCRIPTOR_STRING_CONTENT 'r', 0, 'u', 0, 's', 0, 'E', 0, 'F', 0, 'I', 0, ' ', 0, 'E', 0, \
+-  'n', 0, 'g', 0, 'i', 0, 'n', 0, 'e', 0, ' ', 0, 'M', 0, 'a', 0, \
+-  'n', 0, 'a', 0, 'g', 0, 'e', 0, 'm', 0, 'e', 0, 'n', 0, 't', 0, \
+-  ' ', 0, 'E', 0, 'C', 0, 'U', 0
++/* "Tunuino Engine Management ECU" */
++#define USB_DESCRIPTOR_STRING_CONTENT 'T', 0, 'u', 0, 'n', 0, 'u', 0, 'i', 0, 'n', 0, 'o', 0, ' ', 0, 'E', 0, 'n', 0, 'g', 0, 'i', 0, 'n', 0, 'e', 0, ' ', 0, 'M', 0, 'a', 0, 'n', 0, 'a', 0, 'g', 0, 'e', 0, 'm', 0, 'e', 0, 'n', 0, 't', 0, ' ', 0, 'E', 0, 'C', 0, 'U', 0
+ #endif
+ 
+ #ifndef USB_DESCRIPTOR_B_LENGTH
+@@ -409,30 +405,25 @@
+ };
+ #endif
+ 
+-/* "RusEFI MSD" */
++/* "Tunuino MSD" */
+ static const uint8_t msd_string4[] = {
+-  USB_DESC_BYTE(10 * 2 + 2),            /* bLength.                         */
+-  USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
+-  'r', 0, 'u', 0, 's', 0, 'E', 0, 'F', 0, 'I', 0, ' ', 0, 'M', 0,
+-  'S', 0, 'D', 0
+-};
+-
+-/* "RusEFI Virtual COM Port" */
++  USB_DESC_BYTE(11 * 2 + 2), /* bLength */
++  USB_DESC_BYTE(USB_DESCRIPTOR_STRING),
++  'T', 0, 'u', 0, 'n', 0, 'u', 0, 'i', 0, 'n', 0, 'o', 0, ' ', 0, 'M', 0, 'S', 0, 'D', 0
++};
++
++/* "Tunuino Virtual COM Port" */
+ static const uint8_t vcom_string5[] = {
+-  USB_DESC_BYTE(23 * 2 + 2),            /* bLength.                         */
+-  USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
+-  'r', 0, 'u', 0, 's', 0, 'E', 0, 'F', 0, 'I', 0, ' ', 0, 'V', 0,
+-  'i', 0, 'r', 0, 't', 0, 'u', 0, 'a', 0, 'l', 0, ' ', 0, 'C', 0,
+-  'O', 0, 'M', 0, ' ', 0, 'P', 0, 'o', 0, 'r', 0, 't', 0
+-};
+-
+-/* "RusEFI CAN Sniffer" */
++  USB_DESC_BYTE(24 * 2 + 2), /* bLength */
++  USB_DESC_BYTE(USB_DESCRIPTOR_STRING),
++  'T', 0, 'u', 0, 'n', 0, 'u', 0, 'i', 0, 'n', 0, 'o', 0, ' ', 0, 'V', 0, 'i', 0, 'r', 0, 't', 0, 'u', 0, 'a', 0, 'l', 0, ' ', 0, 'C', 0, 'O', 0, 'M', 0, ' ', 0, 'P', 0, 'o', 0, 'r', 0, 't', 0
++};
++
++/* "Tunuino CAN Sniffer" */
+ static const uint8_t vcom_aux_name[] = {
+-  USB_DESC_BYTE(18 * 2 + 2),            /* bLength.                         */
+-  USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
+-  'r', 0, 'u', 0, 's', 0, 'E', 0, 'F', 0, 'I', 0, ' ', 0, 'C', 0,
+-  'A', 0, 'N', 0, ' ', 0, 'S', 0, 'n', 0, 'i', 0, 'f', 0, 'f', 0,
+-  'e', 0, 'r', 0
++  USB_DESC_BYTE(19 * 2 + 2), /* bLength */
++  USB_DESC_BYTE(USB_DESCRIPTOR_STRING),
++  'T', 0, 'u', 0, 'n', 0, 'u', 0, 'i', 0, 'n', 0, 'o', 0, ' ', 0, 'C', 0, 'A', 0, 'N', 0, ' ', 0, 'S', 0, 'n', 0, 'i', 0, 'f', 0, 'f', 0, 'e', 0, 'r', 0
+ };
+ 
+ /*
+--- a/firmware/hw_layer/mass_storage/create_image.sh
++++ b/firmware/hw_layer/mass_storage/create_image.sh
+@@ -24,10 +24,10 @@
+ # copy *FS_SIZE*KB of zeroes
+ dd if=/dev/zero of=$IMAGE bs=1024 count=$FS_SIZE
+ 
+-# create a FAT filesystem inside, name it RUSEFI
++# create a FAT filesystem inside, name it TUNUINO
+ mkfs.fat -v -r 64 $IMAGE
+ # labels can be no longer than 11 characters
+-fatlabel $IMAGE RUSEFI
++fatlabel $IMAGE TUNUINO
+ 
+ for file in "$@"
+ do
+--- a/firmware/bin/gen_image_board.sh
++++ b/firmware/bin/gen_image_board.sh
+@@ -33,5 +33,10 @@
+ # 1) using unique file name for each configuration?
+ # 2) leverage consistent caching mechanism so that image is generated only in case of fresh .ini. Laziest approach would be to return exit code from java process above
+ #
+-hw_layer/mass_storage/create_ini_image.sh            ${META_OUTPUT_ROOT_FOLDER}tunerstudio/generated/${INI} ./hw_layer/mass_storage/ramdisk_image.h            ${INI_IMAGE_SIZE}            ${SHORT_BOARD_NAME} ${BOARD_SPECIFIC_URL} || { echo "ERROR: create_ini_image.sh failed with ${INI_IMAGE_SIZE}"; exit 1; }
+-hw_layer/mass_storage/create_ini_image_compressed.sh ${META_OUTPUT_ROOT_FOLDER}tunerstudio/generated/${INI} ./hw_layer/mass_storage/ramdisk_image_compressed.h ${INI_IMAGE_COMPRESSED_SIZE} ${SHORT_BOARD_NAME} ${BOARD_SPECIFIC_URL} || { echo "ERROR: create_ini_image_compressed.sh failed with ${INI_IMAGE_COMPRESSED_SIZE}"; exit 1; }
++# Copy the generated definition byte-for-byte, using the product name for USB storage.
++BRANDED_DIR=$(mktemp -d .tunuino_ini.XXXXXX)
++trap 'rm -rf "$BRANDED_DIR"' EXIT
++BRANDED_INI="$BRANDED_DIR/Tunuino_Proteus_F4.ini"
++cp "${META_OUTPUT_ROOT_FOLDER}tunerstudio/generated/${INI}" "$BRANDED_INI"
++hw_layer/mass_storage/create_ini_image.sh            "$BRANDED_INI" ./hw_layer/mass_storage/ramdisk_image.h            ${INI_IMAGE_SIZE}            ${SHORT_BOARD_NAME} ${BOARD_SPECIFIC_URL} || { echo "ERROR: create_ini_image.sh failed with ${INI_IMAGE_SIZE}"; exit 1; }
++hw_layer/mass_storage/create_ini_image_compressed.sh "$BRANDED_INI" ./hw_layer/mass_storage/ramdisk_image_compressed.h ${INI_IMAGE_COMPRESSED_SIZE} ${SHORT_BOARD_NAME} ${BOARD_SPECIFIC_URL} || { echo "ERROR: create_ini_image_compressed.sh failed with ${INI_IMAGE_COMPRESSED_SIZE}"; exit 1; }
+--- a/firmware/hw_layer/mass_storage/create_ini_image.sh
++++ b/firmware/hw_layer/mass_storage/create_ini_image.sh
+@@ -19,8 +19,8 @@
+ SHORT_BOARD_NAME=$4
+ BOARD_SPECIFIC_URL=$5
+ 
+-ZIP=rusefi.ini.zip
+-ZIP7=rusefi.ini.7z
++ZIP=Tunuino.ini.zip
++ZIP7=Tunuino.ini.7z
+ 
+ # mkfs.fat and fatlabel are privileged on some systems
+ PATH="$PATH:/usr/sbin"
+--- a/firmware/hw_layer/mass_storage/filesystem_contents/README.template.txt
++++ b/firmware/hw_layer/mass_storage/filesystem_contents/README.template.txt
+@@ -1,6 +1,7 @@
+-Welcome to rusEFI!
++Welcome to Tunuino!
++Firmware based on the GPL-licensed rusEFI project.
+ 
+-Unzip rusefi.ini.zip to your PC, and use the extracted
++Extract Tunuino.ini.7z to your PC, and use the extracted
+ ini file with TunerStudio to connect to your ECU.
+ 
+ See also
+--- a/firmware/hw_layer/mass_storage/filesystem_contents/README.nozip.template.txt
++++ b/firmware/hw_layer/mass_storage/filesystem_contents/README.nozip.template.txt
+@@ -1,6 +1,7 @@
+-Welcome to rusEFI!
++Welcome to Tunuino!
++Firmware based on the GPL-licensed rusEFI project.
+ 
+-Use the rusEFI ini file in this folder with TunerStudio
++Use the Tunuino_Proteus_F4.ini file in this folder with TunerStudio
+ to connect to your ECU.
+ 
+ See also

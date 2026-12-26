@@ -22,6 +22,11 @@ git -C rusefi submodule update --init --depth 1 -- \
 for tool in arm-none-eabi-gcc arm-none-eabi-objdump java make python3 mcopy mkfs.fat fatlabel zip 7z xxd; do
     command -v "$tool" >/dev/null || { echo "Required tool missing: $tool" >&2; exit 1; }
 done
+# Apply our published branding-only patch to the pinned source before code generation.
+git -C rusefi apply --check "$root/patches/0001-tunuino-branding.patch"
+git -C rusefi apply "$root/patches/0001-tunuino-branding.patch"
+export signature_white_label=Tunuino
+export WHITE_LABEL=Tunuino
 export AUTOMATION_REF=master
 export GITHUB_SHA="$pinned"
 # Fresh make output; do not use prebuilt firmware/INI from an archive.

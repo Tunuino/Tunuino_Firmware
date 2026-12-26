@@ -2,13 +2,13 @@
 
 Independent **firmware build repository** for the rusEFI Proteus F4 board. The Windows tuning application is maintained separately at [Tunuino/Tunuino](https://github.com/Tunuino/Tunuino).
 
-## Firmware package 0.1.0
+## Firmware package 0.1.1
 
 - Board target: upstream `proteus_f4` (STM32F4 Proteus), not Proteus F7/H7 or the previous custom Tunuino firmware.
-- Upstream source: [rusEFI](https://github.com/rusefi/rusefi), pinned as the `rusefi` Git submodule. The build uses the upstream implementation, not a bespoke ECU communication protocol.
+- Upstream source: [rusEFI](https://github.com/rusefi/rusefi), pinned as the `rusefi` Git submodule. The build uses the upstream implementation with Tunuino branding, not a bespoke ECU communication protocol.
 - Toolchain: ARM GNU 14.2.Rel1, Java 17 and Linux.
 - Generated configuration and signature come from the same source revision and build as the compiled firmware.
-- No changes to the upstream engine-control algorithms, pin mapping, or safety behavior in this initial build.
+- The published branding patch sets the Tunuino ECU signature, firmware title, USB product/interface names, and USB storage label and INI filename. It does not change the engine-control algorithms, pin mapping, or safety behavior. USB identifiers and protocol command bytes are unchanged.
 
 ## Output
 
@@ -16,8 +16,8 @@ On each push to `master`, or through the **Actions** tab, the workflow builds th
 
 | File | Purpose |
 | --- | --- |
-| `rusefi_proteus_f4.bin` | Upstream full deliverable binary including OpenBLT |
-| `rusefi_proteus_f4.ini` | Generated ECU definition for Tunuino or TunerStudio |
+| `Tunuino_Proteus_F4.bin` | Upstream full deliverable binary including OpenBLT |
+| `Tunuino_Proteus_F4.ini` | Generated ECU definition for Tunuino or TunerStudio |
 | `BUILD-INFO.json` | Package version, exact ECU signature, pinned source revision and checksums |
 | `SHA256SUMS` | Integrity checks |
 | `LICENSE` | GPL-3.0 license |
@@ -38,6 +38,6 @@ The result is written to `out/`. The build script initializes the pinned upstrea
 
 ## Source and validation
 
-The rusEFI source and its submodules are available through the pinned Git revision; its source license and attribution remain unchanged. The build automation is GPL-3.0 licensed. Each artifact identifies its corresponding source commit and this build pipeline commit.
+The upstream rusEFI source and its submodules are available through the pinned Git revision; source license and attribution remain unchanged. The branding patch is provided in this repository. The build automation is GPL-3.0 licensed. Each artifact identifies its corresponding source commit and this build pipeline commit.
 
 **Development build.** Pairing and build tests are not hardware validation: confirm board revision and flash image type with the upstream documentation, then validate on a safe bench before any engine operation. No automatic installation or ECU flashing is implemented.

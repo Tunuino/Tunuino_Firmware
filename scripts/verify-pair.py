@@ -16,10 +16,12 @@ def verified_signature(binary: bytes, ini: str, header: str) -> str:
     if len(ini_matches) != 1 or len(header_matches) != 1 or ini_matches[0] != header_matches[0]:
         raise ValueError("Definition and generated firmware header signatures differ or are ambiguous")
     sig = ini_matches[0]
-    if not re.fullmatch(r"rusEFI [^\s]+\.proteus_f4\.\d+", sig):
+    if not re.fullmatch(r"Tunuino [^\s]+\.proteus_f4\.\d+", sig):
         raise ValueError("Unexpected target signature: " + sig)
     if sig.encode("ascii") + b"\0" not in binary:
         raise ValueError("Exact signature is absent from linked firmware binary")
+    if b"Tunuino\0" not in binary or "Tunuino Engine Management ECU".encode("utf-16le") not in binary:
+        raise ValueError("Tunuino firmware title or USB product brand is absent")
     if len(binary) < 32768 or len(binary) > 2 * 1024 * 1024:
         raise ValueError("Unexpected Proteus F4 image size")
     return sig
@@ -43,9 +45,10 @@ def main():
             raise ValueError("Invalid source revision")
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?", args.version):
         raise ValueError("Invalid firmware package version")
-    names = {"rusefi_proteus_f4.bin": binary, "rusefi_proteus_f4.ini": ini}
+    names = {"Tunuino_Proteus_F4.bin": binary, "Tunuino_Proteus_F4.ini": ini}
     manifest = {
         "package_version": args.version,
+        "product": "Tunuino",
         "board": "proteus_f4",
         "target": "ARCH_STM32F4",
         "signature": signature,
@@ -53,6 +56,7 @@ def main():
         "upstream_commit": args.source_commit,
         "corresponding_source": "https://github.com/rusefi/rusefi/tree/" + args.source_commit,
         "pipeline_commit": args.pipeline_commit,
+        "branding_patch_source": "https://github.com/Tunuino/Tunuino_Firmware/tree/" + args.pipeline_commit + "/patches",
         "image": "upstream deliver/rusefi.bin (includes OpenBLT for Proteus F4)",
         "hardware_validated": False,
         "files": {name: {"bytes": len(data), "sha256": digest(data)} for name, data in names.items()},
