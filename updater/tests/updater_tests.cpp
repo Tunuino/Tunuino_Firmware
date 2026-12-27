@@ -28,6 +28,27 @@ int main(int argc,char **argv) {
     QByteArray image(32768,'\xff');
     qToLittleEndian<quint32>(0x20020000,reinterpret_cast<uchar*>(image.data()));
     qToLittleEndian<quint32>(0x08000101,reinterpret_cast<uchar*>(image.data()+4));
+    const auto rawPath=tmp.filePath("custom.BIN");
+    const auto standalone=image.left(8192);
+    CHECK(write(rawPath,standalone));
+    const auto raw=updater::loadFirmware(rawPath);
+    CHECK(raw.valid());
+    CHECK(raw.image==standalone && raw.version.isEmpty() && raw.signature.isEmpty());
+    CHECK(raw.hash==QCryptographicHash::hash(standalone,QCryptographicHash::Sha256).toHex());
+    CHECK(!updater::loadFirmware(tmp.filePath("missing.bin")).valid());
+    CHECK(write(rawPath,{})); CHECK(!updater::loadFirmware(rawPath).valid());
+    CHECK(write(rawPath,standalone.left(7))); CHECK(!updater::loadFirmware(rawPath).valid());
+    CHECK(write(rawPath,QByteArray(2*1024*1024+1,'\xff'))); CHECK(!updater::loadFirmware(rawPath).valid());
+    auto otherAddress=standalone;
+    qToLittleEndian<quint32>(0x08020101,reinterpret_cast<uchar*>(otherAddress.data()+4));
+    CHECK(write(rawPath,otherAddress)); CHECK(!updater::loadFirmware(rawPath).valid());
+    auto changed=standalone;
+    changed[512]='x';
+    CHECK(write(rawPath,changed)); CHECK(updater::loadFirmware(rawPath).valid());
+    CHECK(updater::loadFirmware(rawPath).hash!=raw.hash);
+    const auto wrongExtension=tmp.filePath("custom.hex");
+    CHECK(write(wrongExtension,standalone)); CHECK(!updater::loadFirmware(wrongExtension).valid());
+
     image.replace(512,sig.size()+1,sig.toLatin1()+QByteArray(1,'\0'));
     const QByteArray ini="signature = \"" + sig.toLatin1() + "\"\n";
     QJsonObject m{{"product","Tunuino"},{"board","proteus_f4"},{"target","ARCH_STM32F4"},
@@ -39,6 +60,7 @@ int main(int argc,char **argv) {
     };
     CHECK(write(bin,image)); CHECK(write(iniPath,ini)); CHECK(saveManifest());
     CHECK(updater::loadPackage(manifest).valid());
+    CHECK(updater::loadFirmware(manifest).signature==sig);
     CHECK(write(bin,image+"x")); CHECK(!updater::loadPackage(manifest).valid()); CHECK(write(bin,image));
     m["board"]="proteus_h7"; CHECK(saveManifest()); CHECK(!updater::loadPackage(manifest).valid());
     m["board"]="proteus_f4"; CHECK(saveManifest());
@@ -54,11 +76,16 @@ int main(int argc,char **argv) {
     CHECK(!updater::parseDfuList("No DFU device").valid());
     const QString probe="Device ID : 0x419\nSN : ABC123\nDevice flash Size : 2048 KBytes\n";
     CHECK(updater::validateProbe(probe,d,image.size()).isEmpty());
+    CHECK(updater::validateProbe(probe,d,0).isEmpty());
     auto switched=probe; switched.replace("ABC123","OTHER"); CHECK(!updater::validateProbe(switched,d,image.size()).isEmpty());
     auto small=probe; small.replace("2048","1024"); CHECK(!updater::validateProbe(small,d,image.size()).isEmpty());
     CHECK(!updater::validateProbe(probe,d,3*1024*1024).isEmpty());
     CHECK(updater::verifiedFlash("Download verified successfully\r\n"));
     CHECK(!updater::verifiedFlash("Download completed\n"));
     CHECK(!updater::verifiedFlash("Error: programming failed\nDownload verified successfully\n"));
-    std::cout << "Package and DFU tests passed\n";
+    CHECK(updater::confirmedErase("\x1b[32mMass erase successfully achieved\x1b[0m\r\n"));
+    CHECK(!updater::confirmedErase("Mass erase ...\n"));
+    CHECK(!updater::confirmedErase("Mass erase failed\nMass erase successfully achieved\n"));
+    CHECK(!updater::confirmedErase("Error: erase not supported\nMass erase successfully achieved\n"));
+    std::cout << "Firmware file and DFU tests passed\n";
 }

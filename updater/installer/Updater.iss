@@ -1,5 +1,5 @@
 #define MyAppName "Tunuino Firmware Updater"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.1.1"
 [Setup]
 AppId={{BB81B958-3BBA-4C04-A755-6C9187B7D78F}
 AppName={#MyAppName}
@@ -11,7 +11,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\out
-OutputBaseFilename=Tunuino-Firmware-Updater-Setup-0.1.0
+OutputBaseFilename=Tunuino-Firmware-Updater-Setup-{#MyAppVersion}
 SetupIconFile=..\assets\tunuino.ico
 UninstallDisplayIcon={app}\TunuinoFirmwareUpdater.exe
 Compression=lzma2

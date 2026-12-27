@@ -33,25 +33,62 @@ QString clean(QString s) {
 bool errorOutput(const QString &out) {
     return matches(out, QStringLiteral("(?im)^\\s*(?:Error\\s*:|Fatal\\s*:|.*verification.*(?:failed|error))"));
 }
+
+bool validFlashVector(const QByteArray &image) {
+    if (image.size() < 8) return false;
+    const auto *bytes = reinterpret_cast<const uchar *>(image.constData());
+    const auto sp = qFromLittleEndian<quint32>(bytes);
+    const auto pc = qFromLittleEndian<quint32>(bytes + 4);
+    const bool ram = (sp >= 0x20000000u && sp <= 0x20040000u) ||
+                     (sp >= 0x10000000u && sp <= 0x10010000u);
+    const auto reset = pc & ~1u;
+    return ram && !(sp & 3u) && (pc & 1u) &&
+           reset >= flashBaseAddress + 8 &&
+           reset - flashBaseAddress < static_cast<quint32>(image.size());
+}
+}
+
+Package loadFirmware(const QString &path) {
+    const QFileInfo file(path);
+    if (file.fileName().compare(QStringLiteral("BUILD-INFO.json"), Qt::CaseInsensitive) == 0)
+        return loadPackage(path);
+
+    Package p;
+    p.sourcePath = file.absoluteFilePath();
+    if (file.suffix().compare(QStringLiteral("bin"), Qt::CaseInsensitive) != 0) {
+        p.error = "Select a firmware .bin file or a BUILD-INFO.json manifest.";
+        return p;
+    }
+
+    p.image = readLimited(p.sourcePath, maxImage);
+    if (p.image.isEmpty()) {
+        p.error = "The firmware file is unreadable, empty or larger than 2 MiB.";
+    } else if (!validFlashVector(p.image)) {
+        p.error = "The BIN does not have a plausible STM32 boot vector for the internal flash base (0x08000000).";
+        p.image.clear();
+    } else {
+        p.hash = sha(p.image);
+    }
+    return p;
 }
 
 Package loadPackage(const QString &manifestPath) {
-    Package p; p.manifestPath = QFileInfo(manifestPath).absoluteFilePath();
+    Package p; p.sourcePath = QFileInfo(manifestPath).absoluteFilePath();
     auto fail = [&](const QString &reason) { p.error = reason; p.image.clear(); return p; };
-    const auto doc = QJsonDocument::fromJson(readLimited(p.manifestPath, 65536));
+    const auto doc = QJsonDocument::fromJson(readLimited(p.sourcePath, 65536));
     if (!doc.isObject()) return fail("Invalid or missing BUILD-INFO.json.");
     const auto m = doc.object();
     if (m.value("product").toString() != "Tunuino" ||
         m.value("board").toString() != "proteus_f4" ||
         m.value("target").toString() != "ARCH_STM32F4" ||
         m.value("image").toString() != "upstream deliver/rusefi.bin (includes OpenBLT for Proteus F4)")
-        return fail("This package is not the supported full Proteus firmware image.");
+        return fail("This manifest does not describe a supported full firmware image.");
     p.version = m.value("package_version").toString();
     p.signature = m.value("signature").toString();
     if (!matches(p.version, "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$") ||
         !matches(p.signature, "^Tunuino [^\\s]+\\.proteus_f4\\.[0-9]+$"))
         return fail("Invalid firmware version or ECU signature.");
-    const QDir dir(QFileInfo(p.manifestPath).absolutePath());
+    const QDir dir(QFileInfo(p.sourcePath).absolutePath());
     const auto files = m.value("files").toObject();
     const QString binName = "Tunuino_Proteus_F4.bin", iniName = "Tunuino_Proteus_F4.ini";
     p.image = readLimited(dir.filePath(binName), maxImage);
@@ -70,14 +107,7 @@ Package loadPackage(const QString &manifestPath) {
     if (!signatures.hasNext() || signatures.next().captured(1) != p.signature || signatures.hasNext() ||
         !p.image.contains(sig + QByteArray(1, '\0')))
         return fail("Firmware and ECU definition signatures do not match.");
-    // Full images start at the bootloader vector table, not an application offset.
-    const auto sp = qFromLittleEndian<quint32>(reinterpret_cast<const uchar *>(p.image.constData()));
-    const auto pc = qFromLittleEndian<quint32>(reinterpret_cast<const uchar *>(p.image.constData()+4));
-    const bool ram = (sp >= 0x20000000u && sp <= 0x20040000u) ||
-                     (sp >= 0x10000000u && sp <= 0x10010000u);
-    const auto reset = pc & ~1u;
-    if (!ram || (sp & 3u) || !(pc & 1u) || reset < 0x08000000u ||
-        reset - 0x08000000u >= static_cast<quint32>(p.image.size()))
+    if (!validFlashVector(p.image))
         return fail("The image does not have a plausible full-flash boot vector.");
     p.hash = sha(p.image);
     return p;
@@ -121,5 +151,12 @@ bool verifiedFlash(const QString &raw) {
     const auto out = clean(raw);
     return !errorOutput(out) &&
            matches(out, "(?im)^\\s*(?:Download verified successfully|Verification (?:successful|succeeded)|Data verified successfully)\\s*[.!]?\\s*$");
+}
+
+bool confirmedErase(const QString &raw) {
+    const auto out = clean(raw);
+    return !errorOutput(out) &&
+           !matches(out, "(?im)^[ \\t]*.*erase[^\\r\\n]*(?:failed|error|unsuccessful)") &&
+           matches(out, "(?im)^[ \\t]*Mass erase successfully achieved[ \\t.!]*\\r?$");
 }
 }
